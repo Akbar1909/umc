@@ -101,10 +101,9 @@ export default function HeaderTraditional() {
       className={`
         w-full z-50 transition-all duration-300
         bg-white/95 backdrop-blur
-        ${sticky ? "shadow-md" : ""}
       `}
     >
-      <nav className="border-b border-slate-100">
+      <nav className={sticky ? "" : "border-b border-slate-100"}>
         <div className="container flex items-center justify-between py-3">
           {/* Logo */}
           <Link href={`/${locale}`} className="flex items-center">
