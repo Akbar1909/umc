@@ -14,11 +14,16 @@ import {
   FileText,
   Globe,
   AlertCircle,
+  RefreshCcw,
+  Repeat2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Button from "@/components/form-elements/Button";
 import TextField from "@/components/form-elements/TextField";
 import { Link } from "@/i18n/navigation";
+import useOrders from "@/hook/endpoints/orders/useOrders";
+import useUpdateOrder from "@/hook/endpoints/orders/useUpdateOrder";
+import type { OrderStatus } from "@/services/orders/mock";
 
 export default function OrderManagement() {
   const [view, setView] = useState("list"); // 'list' or 'form'
@@ -26,42 +31,9 @@ export default function OrderManagement() {
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
 
-  const [orders, setOrders] = useState([
-    {
-      id: 1,
-      title: "Website Redesign Project",
-      description: "Complete redesign of corporate website with modern UI/UX",
-      deadline: 1735689600000,
-      deadline_type: "MONTH",
-      status: "IN_PROGRESS",
-      visibility: "PUBLIC",
-      is_deleted: false,
-      created_at: "2024-11-15",
-    },
-    {
-      id: 2,
-      title: "Mobile App Development",
-      description: "iOS and Android mobile application for e-commerce platform",
-      deadline: 1738368000000,
-      deadline_type: "WEEK",
-      status: "DRAFT",
-      visibility: "PRIVATE",
-      is_deleted: false,
-      created_at: "2024-12-01",
-    },
-    {
-      id: 3,
-      title: "Brand Identity Design",
-      description:
-        "Logo, color scheme, and brand guidelines for startup company",
-      deadline: 1733097600000,
-      deadline_type: "DAY",
-      status: "COMPLETED",
-      visibility: "PUBLIC",
-      is_deleted: false,
-      created_at: "2024-10-20",
-    },
-  ]);
+  const ordersQuery = useOrders();
+  const updateOrder = useUpdateOrder();
+  const orders = ordersQuery.data ?? [];
 
   const [formData, setFormData] = useState({
     title: "",
@@ -83,24 +55,20 @@ export default function OrderManagement() {
 
   const handleSubmit = () => {
     if (editingOrder) {
-      setOrders(
-        orders.map((order) =>
-          order.id === editingOrder.id
-            ? {
-                ...formData,
-                id: editingOrder.id,
-                created_at: editingOrder.created_at,
-              }
-            : order
-        )
-      );
+      updateOrder.mutate({
+        id: editingOrder.id,
+        patch: {
+          ...formData,
+          created_at: editingOrder.created_at,
+        } as any,
+      });
     } else {
       const newOrder = {
         ...formData,
         id: orders.length + 1,
         created_at: new Date().toISOString().split("T")[0],
       };
-      setOrders([...orders, newOrder]);
+      // mock page: no create API; keep as no-op or extend mock later
     }
     resetForm();
     setView("list");
@@ -113,11 +81,17 @@ export default function OrderManagement() {
   };
 
   const handleDelete = (id) => {
-    setOrders(
-      orders.map((order) =>
-        order.id === id ? { ...order, is_deleted: true } : order
-      )
-    );
+    updateOrder.mutate({ id, patch: { is_deleted: true } });
+  };
+
+  const nextStatus = (current: OrderStatus) => {
+    const idx = statusOptions.indexOf(current);
+    const next = statusOptions[(idx + 1) % statusOptions.length] as OrderStatus;
+    return next;
+  };
+
+  const handleChangeStatus = (id: number, current: OrderStatus) => {
+    updateOrder.mutate({ id, patch: { status: nextStatus(current) } });
   };
 
   const resetForm = () => {
@@ -163,22 +137,75 @@ export default function OrderManagement() {
   const OrderList = () => {
     const t = useTranslations();
 
+    const OrdersSkeleton = () => {
+      return (
+        <div className="space-y-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div
+              key={i}
+              className="bg-white rounded-2xl p-6 border border-slate-200 animate-pulse"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex-1">
+                  <div className="h-6 w-2/5 rounded bg-slate-100" />
+                  <div className="mt-3 h-4 w-full rounded bg-slate-100" />
+                  <div className="mt-2 h-4 w-5/6 rounded bg-slate-100" />
+                  <div className="mt-4 flex items-center gap-3">
+                    <div className="h-6 w-20 rounded-full bg-slate-100" />
+                    <div className="h-6 w-20 rounded-full bg-slate-100" />
+                  </div>
+                  <div className="mt-4 flex items-center gap-4">
+                    <div className="h-4 w-40 rounded bg-slate-100" />
+                    <div className="h-4 w-20 rounded bg-slate-100" />
+                    <div className="h-4 w-28 rounded bg-slate-100" />
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="h-9 w-9 rounded-lg bg-slate-100" />
+                  <div className="h-9 w-9 rounded-lg bg-slate-100" />
+                  <div className="h-9 w-9 rounded-lg bg-slate-100" />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    };
+
     return (
       <div className="space-y-6">
         {/* Header */}
         <div className="bg-white rounded-2xl  p-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <h1 className="text-2xl font-bold text-slate-800">{t("Orders")}</h1>
-            <Link href="order/create">
-              <Button
-                className="flex items-center gap-x-2"
-                onClick={() => setView("form")}
-                startIcon={<Plus className="w-4 h-4" />}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => ordersQuery.refetch()}
+                className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
+                title="Refresh"
               >
-                {t("Create Order")}
-              </Button>
-            </Link>
+                <RefreshCcw className="w-5 h-5 text-slate-600" />
+              </button>
+              <Link href="order/create">
+                <Button
+                  className="flex items-center gap-x-2"
+                  onClick={() => setView("form")}
+                  startIcon={<Plus className="w-4 h-4" />}
+                >
+                  {t("Create Order")}
+                </Button>
+              </Link>
+            </div>
           </div>
+          {ordersQuery.isLoading ? (
+            <div className="mt-3 text-sm text-slate-500">Loading orders…</div>
+          ) : null}
+          {ordersQuery.isError ? (
+            <div className="mt-3 text-sm text-red-600">
+              {String((ordersQuery.error as any)?.message || "Failed to load")}
+            </div>
+          ) : null}
         </div>
 
         {/* Filters */}
@@ -198,8 +225,9 @@ export default function OrderManagement() {
 
         {/* Orders List */}
         <div className="space-y-4">
-          {filteredOrders.length === 0 ? (
-            <div className="bg-white rounded-2xl shadow-lg p-12 text-center">
+          {ordersQuery.isLoading ? <OrdersSkeleton /> : null}
+          {!ordersQuery.isLoading && filteredOrders.length === 0 ? (
+            <div className="bg-white rounded-2xl p-12 text-center border border-slate-200">
               <FileText className="w-16 h-16 text-slate-300 mx-auto mb-4" />
               <h3 className="text-lg font-semibold text-slate-800 mb-2">
                 {t("No orders found")}
@@ -216,75 +244,101 @@ export default function OrderManagement() {
                 </Button>
               </Link>
             </div>
-          ) : (
-            filteredOrders.map((order) => (
-              <div
-                key={order.id}
-                className="bg-white rounded-2xl  p-6  border border-slate-200"
-              >
-                <div className="flex items-start justify-between mb-4">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-2">
-                      <h3 className="text-xl font-bold text-slate-800">
-                        {order.title}
-                      </h3>
-                      <span
-                        className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(
-                          order.status
-                        )}`}
-                      >
-                        {order.status}
-                      </span>
-                      <span
-                        className={`px-3 py-1 rounded-full text-xs font-medium ${
-                          order.visibility === "PUBLIC"
-                            ? "bg-green-100 text-green-700"
-                            : "bg-orange-100 text-orange-700"
-                        }`}
-                      >
-                        {order.visibility}
-                      </span>
-                    </div>
-                    <p className="text-slate-600 mb-3">{order.description}</p>
-                    <div className="flex items-center gap-4 text-sm text-slate-500">
-                      <div className="flex items-center gap-1">
-                        <Calendar className="w-4 h-4" />
-                        <span>
-                          {t("Deadline")}: {formatDate(order.deadline)}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Clock className="w-4 h-4" />
-                        <span>{order.deadline_type}</span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <span>
-                          {t("Created")}: {order.created_at}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+          ) : null}
 
-                  <div className="flex items-center gap-2 ml-4">
-                    <button
-                      onClick={() => handleEdit(order)}
-                      className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                      title="Edit"
-                    >
-                      <Edit className="w-5 h-5" />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(order.id)}
-                      className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-5 h-5" />
-                    </button>
+          {!ordersQuery.isLoading && filteredOrders.length > 0
+            ? filteredOrders.map((order) => (
+                <div
+                  key={order.id}
+                  className="bg-white rounded-2xl  p-6  border border-slate-200"
+                >
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-3 mb-2">
+                        <h3 className="text-xl font-bold text-slate-800">
+                          {order.title}
+                        </h3>
+                        <span
+                          className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(
+                            order.status
+                          )}`}
+                        >
+                          {order.status}
+                        </span>
+                        <span
+                          className={`px-3 py-1 rounded-full text-xs font-medium ${
+                            order.visibility === "PUBLIC"
+                              ? "bg-green-100 text-green-700"
+                              : "bg-orange-100 text-orange-700"
+                          }`}
+                        >
+                          {order.visibility}
+                        </span>
+                      </div>
+                      <p className="text-slate-600 mb-3">{order.description}</p>
+                      <div className="flex items-center gap-4 text-sm text-slate-500">
+                        <div className="flex items-center gap-1">
+                          <Calendar className="w-4 h-4" />
+                          <span>
+                            {t("Deadline")}: {formatDate(order.deadline)}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Clock className="w-4 h-4" />
+                          <span>{order.deadline_type}</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <span>
+                            {t("Created")}: {order.created_at}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 ml-4">
+                      <button
+                        onClick={() =>
+                          handleChangeStatus(
+                            order.id,
+                            order.status as OrderStatus
+                          )
+                        }
+                        disabled={
+                          updateOrder.isPending &&
+                          updateOrder.variables?.id === order.id
+                        }
+                        className="p-2 text-slate-700 hover:bg-slate-100 rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+                        title="Change status"
+                      >
+                        <Repeat2
+                          className={`w-5 h-5 ${
+                            updateOrder.isPending &&
+                            updateOrder.variables?.id === order.id
+                              ? "animate-spin"
+                              : ""
+                          }`}
+                        />
+                        <span className="sr-only">Change status</span>
+                      </button>
+                      <button
+                        onClick={() => handleEdit(order)}
+                        className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                        title="Edit"
+                      >
+                        <Edit className="w-5 h-5" />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(order.id)}
+                        className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                        title="Delete"
+                      >
+                        <Trash2 className="w-5 h-5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))
-          )}
+              ))
+            : null}
         </div>
       </div>
     );

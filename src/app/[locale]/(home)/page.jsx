@@ -1,5 +1,5 @@
 import Footer2 from "@/components/footer/Footer2";
-import Header2 from "@/components/header/Header2";
+import HeaderTraditional from "@/components/header/HeaderTraditional";
 import Hero2 from "@/components/hero/Hero2";
 import BrowserCategory2 from "@/components/section/BrowserCategory2";
 import CtaBanner2 from "@/components/section/CtaBanner2";
@@ -18,7 +18,7 @@ export default function page() {
   return (
     <>
       <div className="wrapper ovh">
-        <Header2 />
+        <HeaderTraditional />
         <Hero2 />
         <NeedSomething2 />
         <PopularService1 />

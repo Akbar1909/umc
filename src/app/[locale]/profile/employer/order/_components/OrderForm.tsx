@@ -24,10 +24,12 @@ import Textarea from "@/components/form-elements/Textarea";
 import Select from "@/components/form-elements/Select";
 import RichText from "@/components/form-elements/RichText";
 import useAppValidations from "@/hook/helpers/useAppValidations";
-import { object } from "yup";
+import { array, object } from "yup";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useMutation, UseMutationResult } from "@tanstack/react-query";
 import request from "@/services/request";
+import FileUploader from "@/components/FileUploader";
+import type { AttachmentDto } from "@/services/attachments/api";
 
 interface OrderFormProps {
   title: string;
@@ -45,25 +47,36 @@ const OrderForm = ({ title, mutationResult }: OrderFormProps) => {
     deadline: getSelectValidation(),
     deadline_type: getSelectValidation(),
     visibility: getSelectValidation(),
+    attachments: array().max(1, "Only 1 attachment is allowed").default([]),
   });
+
+  const getOptionLabel = (opt: any) => String(opt?.label ?? "");
+  const getOptionValue = (opt: any) => String(opt?.value ?? "");
 
   const {
     handleSubmit,
     formState: { errors },
     register,
     control,
-  } = useForm({
+  } = useForm<any>({
     resolver: yupResolver(schema),
+    defaultValues: {
+      attachments: [] as AttachmentDto[],
+    },
   });
 
   const { mutate, isPending } = mutationResult;
 
-  const onSubmit = handleSubmit((values) => {
+  const onSubmit = handleSubmit((values: any) => {
+    const { attachments = [], ...rest } = values || {};
+
     const body = {
-      ...values,
+      ...rest,
       deadline: values.deadline?.value,
       deadline_type: values.deadline_type?.value,
       visibility: values.visibility?.value,
+      // send ids to backend (typically expected); form still stores full DTOs
+      attachments: (attachments as AttachmentDto[]).map((a) => a.id),
     };
 
     mutate(body);
@@ -94,7 +107,7 @@ const OrderForm = ({ title, mutationResult }: OrderFormProps) => {
             type="text"
             {...register("title")}
             placeholder={t("Enter order title...")}
-            error={errors?.title?.message}
+            error={errors?.title?.message ? String(errors.title.message) : ""}
           />
         </div>
 
@@ -112,7 +125,11 @@ const OrderForm = ({ title, mutationResult }: OrderFormProps) => {
             render={({ field }) => (
               <RichText
                 {...field}
-                error={errors?.description?.message}
+                error={
+                  errors?.description?.message
+                    ? String(errors.description.message)
+                    : ""
+                }
                 placeholder={t("Enter order description...")}
               />
             )}
@@ -135,6 +152,13 @@ const OrderForm = ({ title, mutationResult }: OrderFormProps) => {
                 render={({ field }) => (
                   <Select
                     {...field}
+                    id="deadline"
+                    label=""
+                    helperText=""
+                    className=""
+                    wrapperClassName=""
+                    getOptionLabel={getOptionLabel}
+                    getOptionValue={getOptionValue}
                     error={errors?.deadline?.message}
                     placeholder={t("Deadline")}
                     options={[
@@ -156,6 +180,13 @@ const OrderForm = ({ title, mutationResult }: OrderFormProps) => {
                 render={({ field }) => (
                   <Select
                     {...field}
+                    id="deadline_type"
+                    label=""
+                    helperText=""
+                    className=""
+                    wrapperClassName=""
+                    getOptionLabel={getOptionLabel}
+                    getOptionValue={getOptionValue}
                     error={errors?.deadline_type?.message}
                     placeholder={t("Deadline type")}
                     options={[
@@ -196,6 +227,13 @@ const OrderForm = ({ title, mutationResult }: OrderFormProps) => {
               render={({ field }) => (
                 <Select
                   {...field}
+                  id="visibility"
+                  label=""
+                  helperText=""
+                  className=""
+                  wrapperClassName=""
+                  getOptionLabel={getOptionLabel}
+                  getOptionValue={getOptionValue}
                   error={errors?.visibility?.message}
                   placeholder={t("Visibility")}
                   options={[
@@ -208,6 +246,27 @@ const OrderForm = ({ title, mutationResult }: OrderFormProps) => {
               )}
             />
           </div>
+        </div>
+
+        {/* Attachment */}
+        <div>
+          <div className="flex items-center gap-2 text-sm font-medium text-slate-700 mb-2">
+            <span>
+              <Link className="w-4 h-4" />
+            </span>
+            <span>{t("Attachment")}</span>
+          </div>
+          <FileUploader<any>
+            name="attachments"
+            control={control as any}
+            type="DOCUMENT"
+            maxFiles={1}
+          />
+          {errors?.attachments?.message ? (
+            <div className="mt-2 text-sm text-red-600">
+              {String(errors.attachments.message)}
+            </div>
+          ) : null}
         </div>
 
         {/* Action Buttons */}
