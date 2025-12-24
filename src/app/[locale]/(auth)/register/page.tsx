@@ -38,7 +38,8 @@ const RegisterPage = () => {
         return;
       }
 
-      router.push("/");
+      // Redirect to role selection page after successful registration
+      router.push("/role");
 
       // 🎉 SUCCESS → user is logged in
     },

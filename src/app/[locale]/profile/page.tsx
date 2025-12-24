@@ -34,13 +34,25 @@ import request from "@/services/request";
 import Button from "@/components/form-elements/Button";
 import Show from "@/components/Show";
 import Select from "@/components/form-elements/Select";
+import dynamic from "next/dynamic";
+
+const FreelancerForm = dynamic(
+  () => import("@/app/[locale]/fill-profile/_components/FreelancerForm"),
+  { ssr: false }
+);
 
 const ProfileUI = () => {
   const t = useTranslations();
-  const [profileType, setProfileType] = useState("company"); // 'company' or 'blogger'
+  const [profileType, setProfileType] = useState<
+    "Freelancer" | "Blogger" | "Employer"
+  >("Blogger");
   const [isEditing, setIsEditing] = useState(false);
 
   const { getStringValidation } = useAppValidations();
+
+  console.log({
+    profileType,
+  });
 
   const {
     user,
@@ -56,28 +68,7 @@ const ProfileUI = () => {
   const [bloggerProfile, setBloggerProfile] = useState({});
 
   const currentProfile =
-    profileType === "company" ? companyProfile : bloggerProfile;
-
-  const handleInputChange = (section, field, value) => {
-    const setter =
-      profileType === "company" ? setCompanyProfile : setBloggerProfile;
-
-    if (section === "user") {
-      setter((prev) => ({
-        ...prev,
-        user: { ...prev.user, [field]: value },
-      }));
-    } else {
-      setter((prev) => ({
-        ...prev,
-        [field]: value,
-      }));
-    }
-  };
-
-  const formatNumber = (num) => {
-    return new Intl.NumberFormat().format(num);
-  };
+    profileType === "Employer" ? companyProfile : bloggerProfile;
 
   const bloggerValidationSchema = object().shape({
     followers_count: getStringValidation(),
@@ -173,10 +164,10 @@ const ProfileUI = () => {
             <button
               type="button"
               onClick={() => {
-                setProfileType("company");
+                setProfileType("Employer");
               }}
               className={`px-6 py-3 rounded-lg font-medium transition-all flex items-center gap-2 ${
-                profileType === "company"
+                profileType === "Employer"
                   ? "bg-[#5bbb7b] text-white shadow-md"
                   : "text-slate-600 hover:text-slate-800"
               }`}
@@ -187,10 +178,10 @@ const ProfileUI = () => {
             <button
               type="button"
               onClick={() => {
-                setProfileType("blogger");
+                setProfileType("Blogger");
               }}
               className={`px-6 py-3 rounded-lg font-medium transition-all flex items-center gap-2 ${
-                profileType === "blogger"
+                profileType === "Blogger"
                   ? "bg-[#5bbb7b] text-white shadow-md"
                   : "text-slate-600 hover:text-slate-800"
               }`}
@@ -200,9 +191,9 @@ const ProfileUI = () => {
             </button>
             <button
               type="button"
-              onClick={() => setProfileType("freelancer")}
+              onClick={() => setProfileType("Freelancer")}
               className={`px-6 py-3 rounded-lg font-medium transition-all flex items-center gap-2 ${
-                profileType === "employee"
+                profileType === "Freelancer"
                   ? "bg-[#5bbb7b] text-white shadow-md"
                   : "text-slate-600 hover:text-slate-800"
               }`}
@@ -245,12 +236,15 @@ const ProfileUI = () => {
                       return;
                     }
 
-                    if (profileType === "company") {
+                    if (profileType === "Employer") {
                       companyOnSubmit();
                     }
 
-                    if (profileType === "blogger") {
+                    if (profileType === "Blogger") {
                       bloggerOnSubmit();
+                    }
+                    if (profileType === "Freelancer") {
+                      // Freelancer form handles its own submission
                     }
                   }}
                   isPending={employerUpdating || bloggerUpdating}
@@ -279,14 +273,11 @@ const ProfileUI = () => {
 
         {/* Main Content */}
         <div>
-          {profileType === "company" ? (
+          {profileType === "Employer" ? (
             // Company Profile Content
             <form
               onSubmit={companyOnSubmit}
-              className={twMerge(
-                "grid md:grid-cols-2 gap-8",
-                !withEmployer && !isEditing && "blur-xs"
-              )}
+              className={twMerge("grid md:grid-cols-2 gap-8")}
             >
               {/* Personal Information */}
               <div className="space-y-6">
@@ -474,7 +465,7 @@ const ProfileUI = () => {
                 )}
               </div>
             </form>
-          ) : (
+          ) : profileType === "Blogger" ? (
             // Blogger Profile Content
             <form onSubmit={bloggerOnSubmit} className="space-y-8">
               {/* Contact Information */}
@@ -749,7 +740,10 @@ const ProfileUI = () => {
                 )}
               </div>
             </form>
-          )}
+          ) : profileType === "Freelancer" ? (
+            // Freelancer Profile Content
+            <FreelancerForm key="freelancer-form" />
+          ) : null}
         </div>
       </div>
     </div>
