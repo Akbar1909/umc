@@ -58,6 +58,7 @@ const stolz = localFont({
 export default async function RootLayout({ children, params }) {
   // const path = usePathname();
   const { locale } = await params;
+  const messages = (await import(`../../../messages/${locale}.json`)).default;
   const session = await getServerSession(authOptions);
 
   // wow js
@@ -74,7 +75,7 @@ export default async function RootLayout({ children, params }) {
     <html lang={locale} className={stolz.variable}>
       <SessionProvider session={session}>
         <TanProvider>
-          <LocaleProvider locale={locale}>
+          <LocaleProvider locale={locale} messages={messages}>
             <LayoutClient>
               <Toaster />
               <body className={`${stolz.className}`}>

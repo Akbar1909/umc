@@ -1,1 +1,9 @@
-{}
+{
+  "username": "Username",
+  "password": "Password",
+  "phone_number": "Phone number",
+  "email": "Email",
+  "register": "Register",
+  "empty.title": "Nothing here yet",
+  "empty.description": "There’s nothing to show right now. Try refreshing, changing filters, or coming back later."
+}

@@ -1,7 +1,7 @@
 "use client";
 import { NextIntlClientProvider, IntlErrorCode } from "next-intl";
 
-const LocaleProvider = ({ children, locale = "uz" }) => {
+const LocaleProvider = ({ children, locale = "uz", messages = {} }) => {
   const handleIntlError = (error) => {
     // Suppress only the MISSING_MESSAGE error
     if (error.code === IntlErrorCode.MISSING_MESSAGE) {
@@ -14,7 +14,7 @@ const LocaleProvider = ({ children, locale = "uz" }) => {
   return (
     <NextIntlClientProvider
       onError={handleIntlError}
-      messages={{}}
+      messages={messages}
       locale={locale}
     >
       {children}

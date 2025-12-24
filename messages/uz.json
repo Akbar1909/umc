@@ -3,5 +3,7 @@
   "password": "Parol",
   "phone_number": "Telefon raqami",
   "email": "Elektron pochta",
-  "register": "Ro'yxatdan o'tish"
+  "register": "Ro'yxatdan o'tish",
+  "empty.title": "Hozircha bo‘sh",
+  "empty.description": "Hozircha ko‘rsatishga hech narsa yo‘q. Sahifani yangilang, filtrlarni o‘zgartiring yoki keyinroq qayta urinib ko‘ring."
 }
