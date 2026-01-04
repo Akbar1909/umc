@@ -7,10 +7,10 @@ const useGetUserFullInfo = () => {
   const state = useQuery({
     queryKey: [url],
     queryFn: () => request.get(url),
-    select: (res) => res?.data?.data?.user || {},
+    select: (res) => res?.data?.data || {},
   });
 
-  const user = state.data || {};
+  const { employer, user, blogger } = state.data || {};
 
   const withEmployer = user?.roles?.some((role) => role?.code === "EMPLOYEE");
   const withFreelancer = user?.roles?.some(
@@ -24,6 +24,8 @@ const useGetUserFullInfo = () => {
     withBlogger,
     withFreelancer,
     user,
+    employer,
+    blogger,
   };
 };
 

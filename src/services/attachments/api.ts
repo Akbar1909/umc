@@ -53,6 +53,3 @@ export async function deleteAttachment(id: number) {
   const res = await request.delete(`/api/attachments/${id}`);
   return res.data;
 }
-
-
-

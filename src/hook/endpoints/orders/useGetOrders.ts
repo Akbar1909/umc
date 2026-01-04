@@ -19,7 +19,14 @@ export type Pageable<T> = {
   empty?: boolean;
 };
 
-export type OrderStatus = "DRAFT" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
+export type OrderStatus =
+  | "DRAFT"
+  | "POSTED"
+  | "AGREED"
+  | "IN_PROGRESS"
+  | "FINISHED"
+  | "COMPLETED"
+  | "CANCELLED";
 export type OrderVisibility = "PUBLIC" | "PRIVATE";
 export type DeadlineType = "DAY" | "WEEK" | "MONTH" | "YEAR";
 

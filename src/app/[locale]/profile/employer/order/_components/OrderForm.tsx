@@ -1,35 +1,28 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect } from "react";
 import {
-  Plus,
-  Search,
-  Filter,
   Calendar,
-  Eye,
-  Edit,
-  Trash2,
   X,
   Save,
-  Clock,
   FileText,
   Globe,
-  AlertCircle,
   Link,
+  DollarSign,
+  Tag,
+  Briefcase,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Button from "@/components/form-elements/Button";
 import TextField from "@/components/form-elements/TextField";
-import { Controller, useForm } from "react-hook-form";
-import Textarea from "@/components/form-elements/Textarea";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import Select from "@/components/form-elements/Select";
 import RichText from "@/components/form-elements/RichText";
 import useAppValidations from "@/hook/helpers/useAppValidations";
-import { array, object } from "yup";
+import { array, mixed, object } from "yup";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { useMutation, UseMutationResult } from "@tanstack/react-query";
-import request from "@/services/request";
 import FileUploader from "@/components/FileUploader";
 import type { AttachmentDto } from "@/services/attachments/api";
+import type { UseMutationResult } from "@tanstack/react-query";
 
 interface OrderFormProps {
   title: string;
@@ -39,13 +32,32 @@ interface OrderFormProps {
 const OrderForm = ({ title, mutationResult }: OrderFormProps) => {
   const t = useTranslations();
 
-  const { getStringValidation, getSelectValidation } = useAppValidations();
+  const { getStringValidation, getSelectValidation, getNumberValidation } =
+    useAppValidations();
+
+  const isFullTimeEmployment = (employmentType: any) =>
+    String(employmentType?.value ?? employmentType) === "FULL time";
 
   const schema = object().shape({
     title: getStringValidation(),
     description: getStringValidation(),
-    deadline: getSelectValidation(),
-    deadline_type: getSelectValidation(),
+    employment_type: getSelectValidation(),
+    amount: getNumberValidation(),
+    category: mixed().nullable().notRequired().default(null),
+    deadline: mixed()
+      .nullable()
+      .when("employment_type", (employmentType) =>
+        isFullTimeEmployment(employmentType)
+          ? mixed().nullable().notRequired()
+          : getSelectValidation()
+      ),
+    deadline_type: mixed()
+      .nullable()
+      .when("employment_type", (employmentType) =>
+        isFullTimeEmployment(employmentType)
+          ? mixed().nullable().notRequired()
+          : getSelectValidation()
+      ),
     visibility: getSelectValidation(),
     attachments: array().max(1, "Only 1 attachment is allowed").default([]),
   });
@@ -58,26 +70,55 @@ const OrderForm = ({ title, mutationResult }: OrderFormProps) => {
     formState: { errors },
     register,
     control,
+    setValue,
   } = useForm<any>({
     resolver: yupResolver(schema),
     defaultValues: {
       attachments: [] as AttachmentDto[],
+      category: null,
+      employment_type: null,
     },
   });
 
   const { mutate, isPending } = mutationResult;
 
-  const onSubmit = handleSubmit((values: any) => {
-    const { attachments = [], ...rest } = values || {};
+  const employmentType = useWatch({ control, name: "employment_type" });
+  const isFullTime = isFullTimeEmployment(employmentType);
 
-    const body = {
+  useEffect(() => {
+    if (!isFullTime) return;
+    setValue("deadline", null, { shouldValidate: true });
+    setValue("deadline_type", null, { shouldValidate: true });
+  }, [isFullTime, setValue]);
+
+  const onSubmit = handleSubmit((values: any) => {
+    const {
+      attachments = [],
+      deadline,
+      deadline_type,
+      visibility,
+      category,
+      employment_type,
+      ...rest
+    } = values || {};
+
+    const employmentTypeValue = employment_type?.value;
+    const fullTime = employmentTypeValue === "FULL time";
+
+    const body: any = {
       ...rest,
-      deadline: values.deadline?.value,
-      deadline_type: values.deadline_type?.value,
-      visibility: values.visibility?.value,
+      status: "DRAFT",
+      employment_type: employmentTypeValue,
+      category: category?.value ?? null,
+      visibility: visibility?.value,
       // send ids to backend (typically expected); form still stores full DTOs
       attachments: (attachments as AttachmentDto[]).map((a) => a.id),
     };
+
+    if (!fullTime) {
+      body.deadline = deadline?.value;
+      body.deadline_type = deadline_type?.value;
+    }
 
     mutate(body);
   });
@@ -136,75 +177,192 @@ const OrderForm = ({ title, mutationResult }: OrderFormProps) => {
           />
         </div>
 
-        {/* Deadline and Type */}
+        {/* Employment type + Amount */}
         <div className="grid md:grid-cols-2 gap-6">
           <div>
             <div className="flex items-center gap-2 text-sm font-medium text-slate-700 mb-2">
               <span>
-                <Calendar className="w-4 h-4" />
+                <Briefcase className="w-4 h-4" />
               </span>
-              {t("Deadline")}
+              <span>{t("Employment type")}</span>
             </div>
-            <div className="flex items-center gap-x-2">
-              <Controller
-                name="deadline"
-                control={control}
-                render={({ field }) => (
-                  <Select
-                    {...field}
-                    id="deadline"
-                    label=""
-                    helperText=""
-                    className=""
-                    wrapperClassName=""
-                    getOptionLabel={getOptionLabel}
-                    getOptionValue={getOptionValue}
-                    error={errors?.deadline?.message}
-                    placeholder={t("Deadline")}
-                    options={[
-                      {
-                        label: 1,
-                        value: 1,
-                      },
-                      {
-                        label: 2,
-                        value: 2,
-                      },
-                    ]}
-                  />
-                )}
+            <Controller
+              name="employment_type"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  {...field}
+                  id="employment_type"
+                  label=""
+                  helperText=""
+                  className=""
+                  wrapperClassName=""
+                  getOptionLabel={getOptionLabel}
+                  getOptionValue={getOptionValue}
+                  error={errors?.employment_type?.message}
+                  placeholder={t("Employment type")}
+                  options={[
+                    { label: "FULL time", value: "FULL time" },
+                    { label: "ONe project", value: "one project" },
+                  ]}
+                />
+              )}
+            />
+          </div>
+
+          <div>
+            <div className="flex items-center gap-2 text-sm font-medium text-slate-700 mb-2">
+              <span>
+                <DollarSign className="w-4 h-4" />
+              </span>
+              <span>{t("Amount")}</span>
+            </div>
+            <TextField
+              type="text"
+              inputMode="decimal"
+              {...register("amount")}
+              placeholder={t("Enter amount...")}
+              error={
+                errors?.amount?.message ? String(errors.amount.message) : ""
+              }
+            />
+          </div>
+        </div>
+
+        {/* Category */}
+        <div>
+          <div className="flex items-center gap-2 text-sm font-medium text-slate-700 mb-2">
+            <span>
+              <Tag className="w-4 h-4" />
+            </span>
+            <span>{t("Category")}</span>
+          </div>
+          <Controller
+            name="category"
+            control={control}
+            render={({ field }) => (
+              <Select
+                {...field}
+                id="category"
+                label=""
+                helperText=""
+                className=""
+                wrapperClassName=""
+                getOptionLabel={getOptionLabel}
+                getOptionValue={getOptionValue}
+                error={errors?.category?.message}
+                placeholder={t("Category")}
+                options={[]}
               />
+            )}
+          />
+        </div>
+
+        {/* Deadline and Type */}
+        {!isFullTime ? (
+          <div className="grid md:grid-cols-2 gap-6">
+            <div>
+              <div className="flex items-center gap-2 text-sm font-medium text-slate-700 mb-2">
+                <span>
+                  <Calendar className="w-4 h-4" />
+                </span>
+                {t("Deadline")}
+              </div>
+              <div className="flex items-center gap-x-2">
+                <Controller
+                  name="deadline"
+                  control={control}
+                  render={({ field }) => (
+                    <Select
+                      {...field}
+                      id="deadline"
+                      label=""
+                      helperText=""
+                      className=""
+                      wrapperClassName=""
+                      getOptionLabel={getOptionLabel}
+                      getOptionValue={getOptionValue}
+                      error={errors?.deadline?.message}
+                      placeholder={t("Deadline")}
+                      options={[
+                        {
+                          label: 1,
+                          value: 1,
+                        },
+                        {
+                          label: 2,
+                          value: 2,
+                        },
+                      ]}
+                    />
+                  )}
+                />
+                <Controller
+                  name="deadline_type"
+                  control={control}
+                  render={({ field }) => (
+                    <Select
+                      {...field}
+                      id="deadline_type"
+                      label=""
+                      helperText=""
+                      className=""
+                      wrapperClassName=""
+                      getOptionLabel={getOptionLabel}
+                      getOptionValue={getOptionValue}
+                      error={errors?.deadline_type?.message}
+                      placeholder={t("Deadline type")}
+                      options={[
+                        {
+                          label: t("Day"),
+                          value: "DAY",
+                        },
+                        {
+                          label: t("Week"),
+                          value: "WEEK",
+                        },
+                        {
+                          label: t("Month"),
+                          value: "MONTH",
+                        },
+                        {
+                          label: t("Year"),
+                          value: "YEAR",
+                        },
+                      ]}
+                    />
+                  )}
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center gap-2 text-sm font-medium text-slate-700 mb-2">
+                <span>
+                  {" "}
+                  <Globe className="w-4 h-4" />
+                </span>
+                <span>{t("Visibility")}</span>
+              </div>
               <Controller
-                name="deadline_type"
+                name="visibility"
                 control={control}
                 render={({ field }) => (
                   <Select
                     {...field}
-                    id="deadline_type"
+                    id="visibility"
                     label=""
                     helperText=""
                     className=""
                     wrapperClassName=""
                     getOptionLabel={getOptionLabel}
                     getOptionValue={getOptionValue}
-                    error={errors?.deadline_type?.message}
-                    placeholder={t("Deadline type")}
+                    error={errors?.visibility?.message}
+                    placeholder={t("Visibility")}
                     options={[
                       {
-                        label: t("Day"),
-                        value: "DAY",
-                      },
-                      {
-                        label: t("Week"),
-                        value: "WEEK",
-                      },
-                      {
-                        label: t("Month"),
-                        value: "MONTH",
-                      },
-                      {
-                        label: t("Year"),
-                        value: "YEAR",
+                        label: t("Public"),
+                        value: "PUBLIC",
                       },
                     ]}
                   />
@@ -212,7 +370,7 @@ const OrderForm = ({ title, mutationResult }: OrderFormProps) => {
               />
             </div>
           </div>
-
+        ) : (
           <div>
             <div className="flex items-center gap-2 text-sm font-medium text-slate-700 mb-2">
               <span>
@@ -246,7 +404,7 @@ const OrderForm = ({ title, mutationResult }: OrderFormProps) => {
               )}
             />
           </div>
-        </div>
+        )}
 
         {/* Attachment */}
         <div>
@@ -275,7 +433,7 @@ const OrderForm = ({ title, mutationResult }: OrderFormProps) => {
             type="button"
             className="px-6 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 font-medium transition-colors"
           >
-            Cancel
+            {t("Cancel")}
           </button>
 
           <Button

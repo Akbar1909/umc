@@ -3,17 +3,11 @@ import React, { useState } from "react";
 import {
   Plus,
   Search,
-  Filter,
   Calendar,
-  Eye,
   Edit,
   Trash2,
-  X,
-  Save,
   Clock,
   FileText,
-  Globe,
-  AlertCircle,
   RefreshCcw,
   Repeat2,
 } from "lucide-react";
@@ -23,13 +17,16 @@ import TextField from "@/components/form-elements/TextField";
 import { Link } from "@/i18n/navigation";
 import useOrders from "@/hook/endpoints/orders/useOrders";
 import useUpdateOrder from "@/hook/endpoints/orders/useUpdateOrder";
-import type { OrderStatus } from "@/services/orders/mock";
+import ChangeOrderStatusModal from "./_components/ChangeOrderStatusModal";
+import type { OrderStatus } from "@/services/orders";
 
 export default function OrderManagement() {
   const [view, setView] = useState("list"); // 'list' or 'form'
   const [editingOrder, setEditingOrder] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
+  const [statusModalOpen, setStatusModalOpen] = useState(false);
+  const [statusModalOrder, setStatusModalOrder] = useState<any>(null);
 
   const ordersQuery = useOrders();
   const updateOrder = useUpdateOrder();
@@ -45,7 +42,6 @@ export default function OrderManagement() {
     is_deleted: false,
   });
 
-  const statusOptions = ["DRAFT", "IN_PROGRESS", "COMPLETED", "CANCELLED"];
   const deadlineTypes = ["DAY", "WEEK", "MONTH", "YEAR"];
   const visibilityOptions = ["PUBLIC", "PRIVATE"];
 
@@ -84,14 +80,22 @@ export default function OrderManagement() {
     updateOrder.mutate({ id, patch: { is_deleted: true } });
   };
 
-  const nextStatus = (current: OrderStatus) => {
-    const idx = statusOptions.indexOf(current);
-    const next = statusOptions[(idx + 1) % statusOptions.length] as OrderStatus;
-    return next;
+  const handleOpenChangeStatus = (order: any) => {
+    setStatusModalOrder(order);
+    setStatusModalOpen(true);
   };
 
-  const handleChangeStatus = (id: number, current: OrderStatus) => {
-    updateOrder.mutate({ id, patch: { status: nextStatus(current) } });
+  const handleCloseChangeStatus = () => {
+    setStatusModalOpen(false);
+    setStatusModalOrder(null);
+  };
+
+  const handleSubmitChangeStatus = (nextStatus: OrderStatus) => {
+    if (!statusModalOrder?.id) return;
+    updateOrder.mutate(
+      { id: statusModalOrder.id, patch: { status: nextStatus } },
+      { onSuccess: () => handleCloseChangeStatus() }
+    );
   };
 
   const resetForm = () => {
@@ -118,9 +122,10 @@ export default function OrderManagement() {
   const getStatusColor = (status) => {
     const colors = {
       DRAFT: "bg-slate-100 text-slate-700",
+      POSTED: "bg-indigo-100 text-indigo-700",
+      AGREED: "bg-violet-100 text-violet-700",
       IN_PROGRESS: "bg-blue-100 text-blue-700",
-      COMPLETED: "bg-green-100 text-green-700",
-      CANCELLED: "bg-red-100 text-red-700",
+      FINISHED: "bg-green-100 text-green-700",
     };
     return colors[status] || colors.DRAFT;
   };
@@ -297,12 +302,7 @@ export default function OrderManagement() {
 
                     <div className="flex items-center gap-2 ml-4">
                       <button
-                        onClick={() =>
-                          handleChangeStatus(
-                            order.id,
-                            order.status as OrderStatus
-                          )
-                        }
+                        onClick={() => handleOpenChangeStatus(order)}
                         disabled={
                           updateOrder.isPending &&
                           updateOrder.variables?.id === order.id
@@ -349,6 +349,18 @@ export default function OrderManagement() {
       <div className="max-w-6xl mx-auto">
         <OrderList />
       </div>
+
+      <ChangeOrderStatusModal
+        open={statusModalOpen}
+        onClose={handleCloseChangeStatus}
+        orderTitle={statusModalOrder?.title ?? null}
+        currentStatus={statusModalOrder?.status ?? null}
+        isPending={
+          updateOrder.isPending &&
+          updateOrder.variables?.id === statusModalOrder?.id
+        }
+        onSubmit={handleSubmitChangeStatus}
+      />
     </div>
   );
 }

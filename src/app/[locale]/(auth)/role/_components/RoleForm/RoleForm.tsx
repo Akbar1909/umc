@@ -39,7 +39,7 @@ const roles = [
     checkBg: "bg-purple-500",
   },
   {
-    value: "EMPLOYEE",
+    value: "FREELANCER",
     icon: User,
     bgColor: "bg-green-50",
     borderColor: "border-green-200",

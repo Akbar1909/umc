@@ -1,4 +1,11 @@
-export type OrderStatus = "DRAFT" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
+export type OrderStatus =
+  | "DRAFT"
+  | "POSTED"
+  | "AGREED"
+  | "IN_PROGRESS"
+  | "FINISHED"
+  | "COMPLETED"
+  | "CANCELLED";
 export type OrderVisibility = "PUBLIC" | "PRIVATE";
 export type DeadlineType = "DAY" | "WEEK" | "MONTH" | "YEAR";
 
@@ -46,7 +53,7 @@ let MOCK_ORDERS: OrderDto[] = [
     description: "Logo, color scheme, and brand guidelines for startup company",
     deadline: 1733097600000,
     deadline_type: "DAY",
-    status: "COMPLETED",
+    status: "FINISHED",
     visibility: "PUBLIC",
     is_deleted: false,
     created_at: "2024-10-20",
@@ -61,10 +68,23 @@ export async function listOrdersMock(): Promise<OrderDto[]> {
 
 export type UpdateOrderMockInput = {
   id: number;
-  patch: Partial<Pick<OrderDto, "status" | "visibility" | "is_deleted" | "title" | "description" | "deadline" | "deadline_type">>;
+  patch: Partial<
+    Pick<
+      OrderDto,
+      | "status"
+      | "visibility"
+      | "is_deleted"
+      | "title"
+      | "description"
+      | "deadline"
+      | "deadline_type"
+    >
+  >;
 };
 
-export async function updateOrderMock(input: UpdateOrderMockInput): Promise<OrderDto> {
+export async function updateOrderMock(
+  input: UpdateOrderMockInput
+): Promise<OrderDto> {
   await sleep(250);
   const idx = MOCK_ORDERS.findIndex((o) => o.id === input.id);
   if (idx === -1) {
@@ -78,5 +98,3 @@ export async function updateOrderMock(input: UpdateOrderMockInput): Promise<Orde
   ];
   return { ...next };
 }
-
-

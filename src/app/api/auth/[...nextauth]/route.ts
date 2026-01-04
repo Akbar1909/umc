@@ -22,6 +22,8 @@ export const authOptions: NextAuthOptions = {
             }
           );
 
+          console.log({ verificationCode });
+
           // Read raw response first
           const raw = await res.text();
           console.log("🟥 RAW RESPONSE:", raw);
@@ -79,8 +81,6 @@ export const authOptions: NextAuthOptions = {
               body: JSON.stringify({ email, password }),
             }
           );
-
-          
 
           const raw = await res.text();
           console.log("🟥 RAW RESPONSE (email-login):", raw);

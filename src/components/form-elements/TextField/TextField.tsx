@@ -54,8 +54,6 @@ const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
       large: "h-12 text-lg px-5",
     };
 
-    console.log({ error });
-
     return (
       <div className={clsx("w-full", wrapperClassName)}>
         {label && (
